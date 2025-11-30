@@ -1,0 +1,115 @@
+PRE-TRADE PARAMETERS
+1. Timing Classification
+
+timing_tag → SUN / MOON / OTHER_TIME
+trade_date → Correct trading date mapped from PR timestamp
+pr_time_et → Press release time normalized to US Eastern
+
+2. Press Release Validation
+
+pr_accepted → True/False (matches company + catalyst keywords)
+pr_bucket → EARNINGS_GUIDANCE / CONTRACT_OR_PARTNERSHIP / FDA / BUYBACK / FUNDING_FINANCING / MNA_OR_BUYOUT / LAUNCH_OR_PRODUCT / REGULATORY_ACTION / MANAGEMENT_CHANGE / STRATEGIC_REVIEW / EARNINGS_PREANNOUNCE / OTHER
+dnt_flag → Do Not Trade flag (for M&A/buyouts)
+excluded_reason → If rejected, why? (for exceptions log)
+
+3. Market Data (Regular Session Only)
+
+open → Opening price at 9:30 ET
+high → Session high (9:30-16:00 ET)
+low → Session low (9:30-16:00 ET)
+close → Closing price at 16:00 ET
+volume → Regular session volume
+
+4. Volatility Calculation
+
+atr14_prior → 14-day ATR calculated from prior 14 sessions (ending yesterday)
+up_target → Open + ATR14_prior
+down_target → Open - ATR14_prior
+
+HIT DETECTION PARAMETERS
+5. Primary Targets (1.0 × ATR)
+
+hit_up → True if High ≥ UpTarget
+hit_down → True if Low ≤ DownTarget
+
+6. Sensitivity Targets
+
+up_target_075 → Open + (0.75 × ATR14)
+down_target_075 → Open - (0.75 × ATR14)
+hit_up_075 → Hit at 0.75× ATR
+hit_down_075 → Hit at 0.75× ATR
+up_target_125 → Open + (1.25 × ATR14)
+down_target_125 → Open - (1.25 × ATR14)
+hit_up_125 → Hit at 1.25× ATR
+hit_down_125 → Hit at 1.25× ATR
+
+INTRADAY BEHAVIOR PARAMETERS (First 30-45 Minutes)
+7. Drawdown & Rally (First 30 Minutes)
+
+dd30 → Worst drawdown vs Open in first 30 min (%)
+
+Formula: ((min_price_30min - open) / open) × 100
+
+
+ru30 → Best rally vs Open in first 30 min (%)
+
+Formula: ((max_price_30min - open) / open) × 100
+
+
+
+8. VWAP Analysis (First 45 Minutes)
+
+vwap_45min → Volume-weighted average price (first 45 min)
+vwap_reclaim_45min → Yes/No (Did price reclaim VWAP within 45 min?)
+
+9. Time to Target
+
+time_to_hit_up → Minutes from open to UpTarget hit (if hit_up = True)
+time_to_hit_down → Minutes from open to DownTarget hit (if hit_down = True)
+
+SCORING PARAMETERS (Lookup from Historical Stats)
+10. Probability Scores (by PR_bucket × timing)
+
+p_up → Historical probability of hit_up for this (bucket, timing)
+p_down → Historical probability of hit_down for this (bucket, timing)
+n_samples → Sample size for this bucket
+p_up_ci_lower → Wilson 68% CI lower bound for p_up
+p_up_ci_upper → Wilson 68% CI upper bound for p_up
+p_down_ci_lower → Wilson 68% CI lower bound for p_down
+p_down_ci_upper → Wilson 68% CI upper bound for p_down
+
+11. Final Scores (0-10 scale)
+
+long_score → round(10 × p_up)
+short_score → round(10 × p_down)
+directional_score → Signed score:
+
+If p_up ≥ p_down: +long_score
+Else: -short_score
+
+
+
+ADDITIONAL ANALYSIS PARAMETERS
+12. Gap Analysis
+
+gap_direction → UP / DOWN / FLAT
+gap_size_pct → ((Open - Prior_Close) / Prior_Close) × 100
+gap_bucket → e.g., "0-2%", "2-5%", "5-10%", ">10%"
+
+13. Theme Discovery (Optional)
+
+theme_keywords_found → List of emerging themes in headline (AI, crypto, cannabis, etc.)
+theme_flag → Binary flags for each tracked theme
+
+14. Data Quality Flags
+
+early_close_day → True/False
+early_close_flagged → True if assumed 16:00 but unknown
+symbol_aliased → True if ticker was renamed/delisted
+data_complete → True if all required data present
+
+15. Metadata
+
+config_hash → Hash of config file used
+backtest_run_date → When backtest was executed
+month_year → For monthly scorecard grouping
